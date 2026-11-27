@@ -398,7 +398,7 @@ function renderPlay(){
   <div class="hud"><span class="q">${cfg.name}・第 ${S.cur+1} / ${ROUNDS} 關</span><span class="pips">${pips}</span></div>
   <div class="target">${photo(r.target).replace('class="ph"','class="ph"')}<div><div class="tag">主角</div><div class="nm">${esc(t.zh)}</div><div class="en">${esc(t.en)}</div><div class="lat">${esc(t.latin)}</div></div></div>
   ${S.answered?`<div class="banner reveal">${correct===cfg.n?"全部答對！":`答對 ${correct} / ${cfg.n}`}<small>下面是正確順序：左邊最近，右邊最遠</small></div>`
-             :`${r.theme?`<p class="hint" style="color:var(--bad);font-weight:700">陷阱主題：${esc(r.theme)}　長得像不代表是近親！</p>`:""}<p class="hint">依序點選：最近的親戚先點（1），最遠的最後點（${cfg.n}）。再點一次可以取消。</p>`}
+             :`<p class="hint">依序點選：最近的親戚先點（1），最遠的最後點（${cfg.n}）。再點一次可以取消。</p>`}
   <div class="opts ${cfg.n===5?"n5":""}" style="--n:${cfg.n}">${optHtml.join("")}</div>
   <div class="actions">${S.answered
      ?`<button class="go" data-act="next">${S.cur+1<ROUNDS?"下一關 →":"看結果 →"}</button>`
