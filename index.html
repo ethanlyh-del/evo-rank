@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>親戚排排站</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* 版面：一欄式關卡卡片，上方是「主角」動物，下方一排候選親戚；答完後展開演化樹 */
+:root{
+  --bg:#e9efe7;          /* 淡苔綠紙 */
+  --panel:#f7faf5;
+  --ink:#1d2a24;
+  --muted:#5c6d64;
+  --line:#c9d6cc;
+  --moss:#2e6f52;        /* 主色：苔綠 */
+  --moss-ink:#ffffff;
+  --amber:#b7791f;       /* 數字、年代 */
+  --good:#2f8a4e;
+  --bad:#c0463a;
+  --photo:#dfe7de;
+  --display:"LXGW WenKai TC","Noto Sans TC",serif;
+  --body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+  --num:"Space Grotesk","Noto Sans TC",sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#131a17;--panel:#1b2420;--ink:#e4ece6;--muted:#9db0a5;--line:#2f3d36;
+  --moss:#5fb48a;--moss-ink:#0d1512;--amber:#e3a94a;--good:#5cc07d;--bad:#ef7a6c;--photo:#24302a;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#131a17;--panel:#1b2420;--ink:#e4ece6;--muted:#9db0a5;--line:#2f3d36;
+  --moss:#5fb48a;--moss-ink:#0d1512;--amber:#e3a94a;--good:#5cc07d;--bad:#ef7a6c;--photo:#24302a;color-scheme:dark}
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px 40px}
+.wrap{max-width:1000px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,.opt:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.25}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--display);font-size:1.5rem;font-weight:700;background:none;border:0;padding:0}
+.brand svg{width:34px;height:34px}
+.ghost{background:transparent;border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:.9rem;color:var(--muted)}
+.ghost:hover{color:var(--ink);border-color:var(--muted)}
+
+/* 首頁 */
+.hero{display:grid;grid-template-columns:1.1fr 1fr;gap:28px;align-items:center;padding-block:10px}
+.hero h1{font-size:clamp(2.2rem,6vw,3.6rem)}
+.hero p{color:var(--muted);margin:10px 0 0;max-width:34em}
+.demo{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.demo-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.demo-cell{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:.85rem;text-align:center}
+.demo-cell img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:var(--photo)}
+.demo-main{display:flex;align-items:center;gap:12px}
+.demo-main img{width:76px;height:76px;object-fit:cover;border-radius:12px}
+.demo-cap{font-size:.85rem;color:var(--muted)}
+.badge{display:inline-grid;place-items:center;min-width:1.7em;height:1.7em;border-radius:999px;background:var(--moss);color:var(--moss-ink);font-family:var(--num);font-weight:700;font-size:.85rem}
+.levels{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.lv{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:14px;text-align:left;display:flex;flex-direction:column;gap:4px}
+.lv b{font-family:var(--display);font-size:1.35rem}
+.lv span{font-size:.85rem;color:var(--muted)}
+.lv em{font-style:normal;font-family:var(--num);font-size:.8rem;color:var(--amber)}
+.lv[aria-pressed="true"]{border-color:var(--moss);box-shadow:0 0 0 3px color-mix(in srgb,var(--moss) 25%,transparent)}
+.lv.hell b{color:var(--bad)}
+.go{background:var(--moss);color:var(--moss-ink);border:0;border-radius:14px;padding:14px 34px;font-size:1.15rem;font-weight:700;font-family:var(--display)}
+.go:disabled{opacity:.4;cursor:default}
+.row-center{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+.foot{font-size:.8rem;color:var(--muted);text-align:center}
+.foot button{background:none;border:0;text-decoration:underline;color:var(--muted);font-size:.8rem;padding:0}
+
+/* 關卡 */
+.hud{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.hud .q{font-family:var(--display);font-size:1.15rem}
+.pips{display:flex;gap:5px}
+.pip{width:22px;height:8px;border-radius:4px;background:var(--line)}
+.pip.done{background:var(--moss)} .pip.now{background:var(--amber)}
+.score{font-family:var(--num);font-weight:700;color:var(--amber)}
+.target{display:flex;align-items:center;gap:18px;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:14px;margin:0 auto;max-width:560px;width:100%}
+.target .ph{width:150px;flex:none}
+.target .nm{font-family:var(--display);font-size:1.7rem;font-weight:700}
+.tag{font-size:.8rem;color:var(--muted);letter-spacing:.06em}
+.en{color:var(--muted);font-size:.95rem}
+.lat{font-style:italic;color:var(--muted);font-size:.85rem}
+.ph{position:relative;aspect-ratio:4/3;border-radius:14px;overflow:hidden;background:var(--photo)}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.info{position:absolute;right:6px;bottom:6px;width:30px;height:30px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-family:var(--num);font-weight:700;font-size:.95rem;display:grid;place-items:center}
+.hint{text-align:center;color:var(--muted);margin:0}
+.opts{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:12px}
+.opt{position:relative;background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:10px;display:flex;flex-direction:column;gap:6px;text-align:center;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;min-width:0}
+.opt:hover{border-color:var(--muted)}
+.opt.sel{border-color:var(--moss)}
+.opt .nm{font-family:var(--display);font-size:1.15rem;font-weight:700;line-height:1.3}
+.opt .en{font-size:.82rem;line-height:1.3}
+.opt .rank{position:absolute;top:-12px;left:50%;transform:translateX(-50%);z-index:2;font-size:1rem;min-width:2em;height:2em}
+.opt.ok{border-color:var(--good)} .opt.ng{border-color:var(--bad)}
+.verdict{font-size:.85rem;font-weight:700}
+.verdict.ok{color:var(--good)} .verdict.ng{color:var(--bad)}
+.actions{display:flex;justify-content:center;gap:12px}
+.sec{background:transparent;border:1px solid var(--line);border-radius:14px;padding:12px 24px;font-size:1rem}
+.banner{text-align:center;font-family:var(--display);font-size:1.6rem}
+.banner small{display:block;font-family:var(--body);font-size:.95rem;color:var(--muted)}
+
+/* 演化樹 */
+.treebox{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.treebox h3{font-size:1.2rem}
+.svgwrap{overflow-x:auto}
+.svgwrap svg{display:block;min-width:560px;width:100%;height:auto}
+.explain{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none}
+.explain li{display:grid;grid-template-columns:2em 7.5em 1fr;gap:10px;align-items:baseline;border-top:1px dashed var(--line);padding-top:8px}
+.explain .when{font-family:var(--num);color:var(--amber);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.explain .why{color:var(--muted);min-width:0}
+.explain .why b{color:var(--ink);font-weight:700}
+
+/* 結算 */
+.final{display:flex;flex-direction:column;gap:16px;align-items:center;text-align:center}
+.big{font-family:var(--num);font-size:4rem;font-weight:700;color:var(--amber);line-height:1}
+.title-earned{font-family:var(--display);font-size:1.8rem}
+.recap{width:100%;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.rc{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px;display:flex;gap:8px;align-items:center;text-align:left;font-size:.85rem}
+.rc img{width:44px;height:44px;border-radius:8px;object-fit:cover;flex:none}
+.rc b{font-family:var(--num);color:var(--amber)}
+
+/* 視窗 */
+.modal{position:fixed;inset:0;background:rgba(10,16,13,.6);display:grid;place-items:center;padding:20px;z-index:20}
+.card{background:var(--panel);border-radius:20px;max-width:560px;width:100%;max-height:90vh;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:10px}
+.card img.full{width:100%;max-height:60vh;object-fit:contain;background:var(--photo);border-radius:12px}
+.card .credit{font-size:.8rem;color:var(--muted);overflow-wrap:anywhere}
+.card a{color:var(--moss)}
+.credits-list{font-size:.8rem;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+.credits-list div{overflow-wrap:anywhere}
+
+@media (max-width:760px){
+  .hero{grid-template-columns:1fr}
+  .levels{grid-template-columns:repeat(2,1fr)}
+  .opts{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .opts.n5 .opt:last-child{grid-column:1/-1;max-width:50%;justify-self:center;width:100%}
+  .target .ph{width:110px}
+  .target .nm{font-size:1.4rem}
+  .explain li{grid-template-columns:2em 1fr}
+  .explain .why{grid-column:2}
+}
+@media (prefers-reduced-motion:no-preference){
+  .opt{transition:border-color .15s,transform .15s}
+  .opt:active{transform:scale(.97)}
+  .reveal{animation:pop .35s ease-out both}
+  @keyframes pop{from{transform:translateY(8px);opacity:.3}to{transform:none;opacity:1}}
+}
+</style>
+
+<div class="wrap" id="app"></div>
+<div class="modal" id="modal" hidden></div>
+
+<script src="data.js"></script>
+<script>
+"use strict";
+// ---------- 樹狀結構 ----------
+const LEAF_PARENT=[]; const NODES=[];
+(function index(n,parent){
+  if(typeof n==="number"){LEAF_PARENT[n]=parent;return;}
+  const o={label:n[0],mya:n[1],desc:n[2],parent,kids:[],leaves:[]};
+  NODES.push(o);
+  for(const k of n[3]){ if(typeof k==="number"){o.kids.push({leaf:k});index(k,o);} else {o.kids.push(index(k,o));} }
+  return o;
+})(TREE,null);
+// 每個節點底下所有動物
+(function fill(){
+  for(let i=0;i<ANIMALS.length;i++){ let p=LEAF_PARENT[i]; while(p){p.leaves.push(i);p=p.parent;} }
+})();
+function ancestors(i){const a=[];let p=LEAF_PARENT[i];while(p){a.push(p);p=p.parent;}return a;} // 由近到遠
+function mrca(i,j){const s=new Set(ancestors(i));let p=LEAF_PARENT[j];while(p&&!s.has(p))p=p.parent;return p;}
+// 大類（讓題目平均分布）
+function groupOf(i){
+  const labs=ancestors(i).map(n=>n.label);
+  if(labs.includes("哺乳綱"))return "哺乳";
+  if(labs.includes("鳥綱"))return "鳥";
+  if(labs.includes("四足動物"))return "爬兩";
+  if(labs.includes("脊椎動物"))return "魚";
+  return "無脊椎";
+}
+const GROUPS={}; ANIMALS.forEach((a,i)=>{(GROUPS[groupOf(i)]??=[]).push(i);});
+
+// ---------- 難度 ----------
+const LEVELS={
+  easy:  {name:"簡單",n:4,tiers:[1],     ratio:1.8, desc:"常見動物，親戚遠近差很多",tag:"4 選項"},
+  normal:{name:"普通",n:4,tiers:[1,2],   ratio:1.35,desc:"多一些少見動物，差距變小",tag:"4 選項"},
+  hard:  {name:"困難",n:4,tiers:[1,2,3], ratio:1.12,desc:"冷門動物，分家時間很接近",tag:"4 選項",near:9},
+  hell:  {name:"地獄",n:5,tiers:[1,2,3], ratio:1.0, desc:"五隻排順序，全是近親陷阱",tag:"5 選項",near:7},
+};
+const ROUNDS=10;
+const rand=n=>Math.floor(Math.random()*n);
+const pick=a=>a[rand(a.length)];
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=rand(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+// 目標 t 的「親戚層級」：路徑上每個祖先節點，底下(不含 t 那一支)的動物
+function levelsFor(t,cfg,used){
+  const out=[]; let child=null; let p=LEAF_PARENT[t];
+  let prev={leaves:[t]};
+  while(p){
+    const inPrev=new Set(prev.leaves);
+    const c=p.leaves.filter(i=>!inPrev.has(i)&&cfg.tiers.includes(ANIMALS[i].tier));
+    const fresh=c.filter(i=>!used.has(i));
+    if(c.length) out.push({node:p,mya:p.mya,cands:fresh.length?fresh:c});
+    prev=p; p=p.parent;
+  }
+  return out; // 由近到遠
+}
+function chooseLevels(levels,cfg){
+  const k=cfg.n;
+  let pool=levels;
+  if(cfg.near) pool=levels.slice(0,Math.max(k,cfg.near));
+  for(let tries=0;tries<300;tries++){
+    const s=shuffle(pool).slice(0,k).sort((a,b)=>a.mya-b.mya);
+    if(s.length<k) return null;
+    let ok=true;
+    for(let i=1;i<s.length;i++){ if(s[i].mya/s[i-1].mya<cfg.ratio){ok=false;break;} }
+    if(ok) return s;
+  }
+  return null;
+}
+function makeRound(cfg,used,usedTargets,lastGroup){
+  for(let tries=0;tries<400;tries++){
+    const gNames=Object.keys(GROUPS).filter(g=>g!==lastGroup);
+    const g=pick(gNames);
+    const t=pick(GROUPS[g]);
+    if(usedTargets.has(t)||!cfg.tiers.includes(ANIMALS[t].tier)) continue;
+    if(cfg.n===4&&cfg.tiers.length===1&&ANIMALS[t].tier!==1) continue;
+    const lv=levelsFor(t,cfg,used);
+    const s=chooseLevels(lv,cfg);
+    if(!s) continue;
+    const order=s.map(l=>pick(l.cands)); // 正確順序（近→遠）
+    return {target:t,group:g,order,nodes:s.map(l=>l.node),shown:shuffle(order)};
+  }
+  return null;
+}
+
+// ---------- 狀態 ----------
+let S={screen:"home",level:"easy",rounds:[],cur:0,picks:[],answered:false,score:0};
+const store={get(k){try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
+const pref=store.get("evo-rank-level"); if(pref&&LEVELS[pref]) S.level=pref;
+
+function startGame(){
+  const cfg=LEVELS[S.level]; const used=new Set(), ut=new Set(); const rounds=[]; let lastG=null;
+  while(rounds.length<ROUNDS){
+    const r=makeRound(cfg,used,ut,lastG); if(!r) break;
+    rounds.push(r); ut.add(r.target); used.add(r.target); r.order.forEach(i=>used.add(i)); lastG=r.group;
+  }
+  S={...S,screen:"play",rounds,cur:0,picks:[],answered:false,score:0,results:[]};
+  store.set("evo-rank-level",S.level);
+  render(); window.scrollTo({top:0});
+}
+
+// ---------- 小工具 ----------
+const $app=document.getElementById("app"), $modal=document.getElementById("modal");
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function fmtAgo(m){ if(m>=100) return (m/100).toFixed(m>=1000?0:1).replace(/\.0$/,"")+" 億年前"; return Math.round(m*100).toLocaleString()+" 萬年前"; }
+function zhMain(a){return a.zh;}
+function photo(i,withInfo=true){const a=ANIMALS[i];return `<div class="ph"><img src="${a.img}" alt="${esc(a.zh)}">${withInfo?`<button class="info" data-info="${i}" aria-label="看 ${esc(a.zh)} 的大圖">i</button>`:""}</div>`;}
+const LOGO=`<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 20h8M14 20V9h8M14 20v11h8M22 9h12M22 9V5M22 31h12M22 31v4" /><circle cx="6" cy="20" r="3" fill="currentColor"/></svg>`;
+
+// ---------- 畫面 ----------
+function render(){
+  if(S.screen==="home") return renderHome();
+  if(S.screen==="play") return renderPlay();
+  if(S.screen==="end") return renderEnd();
+}
+function header(right=""){return `<div class="top"><button class="brand" data-act="home">${LOGO}親戚排排站</button>${right}</div>`;}
+
+function renderHome(){
+  const best=store.get("evo-rank-best")||{};
+  const demoIds={m:"Alces alces",o:["Cervus nippon","Giraffa camelopardalis","Panthera pardus","Carcharodon carcharias"]};
+  const idOf=l=>ANIMALS.findIndex(a=>a.latin===l);
+  const m=idOf(demoIds.m); const o=demoIds.o.map(idOf);
+  $app.innerHTML=`${header()}
+  <section class="hero">
+    <div>
+      <h1>誰才是牠的<br>近親？</h1>
+      <p>每關有一隻主角動物，請把下面的動物照「跟主角的親戚關係」由近到遠排好。祖先越晚分家的，就是越近的親戚。長得像不代表是親戚，鯨魚的近親可是河馬！</p>
+    </div>
+    <div class="demo" aria-label="範例">
+      <div class="demo-main"><img src="${ANIMALS[m].img}" alt=""><div><div class="tag">範例主角</div><b style="font-family:var(--display);font-size:1.3rem">${ANIMALS[m].zh}</b><div class="en">${ANIMALS[m].en}</div></div></div>
+      <div class="demo-row">${o.map((i,k)=>`<div class="demo-cell"><span class="badge">${k+1}</span><img src="${ANIMALS[i].img}" alt="">${ANIMALS[i].zh}</div>`).join("")}</div>
+      <div class="demo-cap">駝鹿和梅花鹿都是鹿（約 1,400 萬年前分家），長頸鹿也是反芻動物，花豹是哺乳類，大白鯊最遠。</div>
+    </div>
+  </section>
+  <h2>選擇難度</h2>
+  <div class="levels" role="group" aria-label="難度">
+    ${Object.entries(LEVELS).map(([k,v])=>`<button class="lv ${k}" data-level="${k}" aria-pressed="${S.level===k}"><b>${v.name}</b><span>${v.desc}</span><em>${v.tag}・10 關${best[k]!=null?`・最佳 ${best[k]} 分`:""}</em></button>`).join("")}
+  </div>
+  <div class="row-center"><button class="go" data-act="start">開始挑戰</button></div>
+  <p class="foot">收錄 ${ANIMALS.length} 種動物，照片來自維基共享資源。分家時間是依分子演化研究的約略值。<br><button data-act="credits">照片出處與授權</button></p>`;
+}
+
+function renderPlay(){
+  const r=S.rounds[S.cur]; const cfg=LEVELS[S.level];
+  if(!r){S.screen="home";return render();}
+  const t=ANIMALS[r.target];
+  const pips=S.rounds.map((_,i)=>`<span class="pip ${i<S.cur?"done":i===S.cur?"now":""}"></span>`).join("");
+  const opts=r.shown.map(i=>{
+    const a=ANIMALS[i]; const k=S.picks.indexOf(i);
+    let cls="opt", badge="", verdict="";
+    if(S.answered){
+      const truth=r.order.indexOf(i); const ok=S.picks[truth]===i;
+      cls+=ok?" ok":" ng";
+      badge=`<span class="badge rank">${truth+1}</span>`;
+      verdict=`<div class="verdict ${ok?"ok":"ng"}">${ok?"✓ 答對":`✗ 你排第 ${k+1}`}</div>`;
+    } else if(k>=0){cls+=" sel";badge=`<span class="badge rank">${k+1}</span>`;}
+    return `<div class="${cls}" ${S.answered?"":`role="button" tabindex="0" data-pick="${i}"`} aria-label="${esc(a.zh)}">${badge}${photo(i)}<div class="nm">${esc(a.zh)}</div><div class="en">${esc(a.en)}</div>${verdict}</div>`;
+  });
+  // 答完後依正確順序排列
+  let optHtml=opts;
+  if(S.answered){ optHtml=r.order.map(i=>opts[r.shown.indexOf(i)]); }
+  const correct=S.answered?r.order.filter((i,k)=>S.picks[k]===i).length:0;
+  $app.innerHTML=`${header(`<span class="score">${S.score} 分</span>`)}
+  <div class="hud"><span class="q">${cfg.name}・第 ${S.cur+1} / ${ROUNDS} 關</span><span class="pips">${pips}</span></div>
+  <div class="target">${photo(r.target).replace('class="ph"','class="ph"')}<div><div class="tag">主角</div><div class="nm">${esc(t.zh)}</div><div class="en">${esc(t.en)}</div><div class="lat">${esc(t.latin)}</div></div></div>
+  ${S.answered?`<div class="banner reveal">${correct===cfg.n?"全部答對！":`答對 ${correct} / ${cfg.n}`}<small>下面是正確順序：左邊最近，右邊最遠</small></div>`
+             :`<p class="hint">依序點選：最近的親戚先點（1），最遠的最後點（${cfg.n}）。再點一次可以取消。</p>`}
+  <div class="opts ${cfg.n===5?"n5":""}" style="--n:${cfg.n}">${optHtml.join("")}</div>
+  <div class="actions">${S.answered
+     ?`<button class="go" data-act="next">${S.cur+1<ROUNDS?"下一關 →":"看結果 →"}</button>`
+     :`<button class="sec" data-act="reset" ${S.picks.length?"":"disabled"}>重選</button><button class="go" data-act="guess" ${S.picks.length===cfg.n?"":"disabled"}>確定</button>`}</div>
+  ${S.answered?treeHtml(r):""}`;
+}
+
+function treeHtml(r){
+  const rows=[r.target,...r.order]; const n=rows.length;
+  const W=760, rowH=66, top=46, L=20, R=560, imgX=578;
+  const H=top+n*rowH+26;
+  const maxM=r.nodes[r.nodes.length-1].mya*1.25;
+  const x=m=>L+(R-L)*(1-Math.log(m+1)/Math.log(maxM+1));
+  const y=k=>top+k*rowH+rowH/2;
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="演化樹">`;
+  // 刻度
+  const ticks=[700,500,300,200,100,50,20,10,5,2,1].filter(t=>t<maxM);
+  s+=`<g font-family="Space Grotesk, sans-serif" font-size="11" fill="var(--muted)">`;
+  for(const t of ticks){const tx=x(t);s+=`<line x1="${tx}" y1="${top-14}" x2="${tx}" y2="${H-22}" stroke="var(--line)" stroke-dasharray="2 4"/><text x="${tx}" y="${top-20}" text-anchor="middle">${t>=100?(t/100)+"億":t*100+"萬"}</text>`;}
+  s+=`<line x1="${R}" y1="${top-14}" x2="${R}" y2="${H-22}" stroke="var(--muted)" stroke-dasharray="3 3"/><text x="${R}" y="${top-20}" text-anchor="middle">現在</text>`;
+  s+=`<text x="${L}" y="${H-6}">← 越早分家（年前）</text></g>`;
+  // 樹枝
+  s+=`<g stroke="var(--moss)" stroke-width="3" fill="none" stroke-linecap="round">`;
+  let prevY=y(0); let prevX=R; const pts=[];
+  s+=`<line x1="${x(r.nodes[0].mya)}" y1="${y(0)}" x2="${R}" y2="${y(0)}"/>`;
+  r.nodes.forEach((nd,k)=>{
+    const nx=x(nd.mya), ry=y(k+1);
+    s+=`<line x1="${nx}" y1="${prevY}" x2="${nx}" y2="${ry}"/>`;
+    s+=`<line x1="${nx}" y1="${ry}" x2="${R}" y2="${ry}"/>`;
+    if(k>0) s+=`<line x1="${nx}" y1="${prevY}" x2="${prevX}" y2="${prevY}"/>`;
+    const ny=(prevY+ry)/2; pts.push([nx,ny,nd]);
+    prevY=ny; prevX=nx;
+  });
+  s+=`<line x1="${Math.max(4,prevX-14)}" y1="${prevY}" x2="${prevX}" y2="${prevY}"/></g>`;
+  // 節點
+  pts.forEach(([px,py,nd],k)=>{
+    s+=`<circle cx="${px}" cy="${py}" r="11" fill="var(--amber)"/><text x="${px}" y="${py+4.5}" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="12" fill="var(--panel)">${k+1}</text>`;
+  });
+  // 葉子
+  rows.forEach((i,k)=>{
+    const a=ANIMALS[i], yy=y(k);
+    s+=`<clipPath id="c${k}"><rect x="${imgX}" y="${yy-26}" width="52" height="52" rx="10"/></clipPath><image href="${a.img}" x="${imgX}" y="${yy-26}" width="52" height="52" preserveAspectRatio="xMidYMid slice" clip-path="url(#c${k})"/>`;
+    s+=`<text x="${imgX+62}" y="${yy-2}" font-size="15" font-weight="700" fill="var(--ink)" font-family="Noto Sans TC, sans-serif">${esc(a.zh.split("（")[0])}</text><text x="${imgX+62}" y="${yy+16}" font-size="11" fill="var(--muted)" font-family="Noto Sans TC, sans-serif">${k===0?"主角":"第 "+k+" 近"}</text>`;
+  });
+  s+=`</svg>`;
+  const items=r.order.map((i,k)=>{const nd=r.nodes[k];return `<li><span class="badge">${k+1}</span><span class="when">${fmtAgo(nd.mya)}</span><span class="why"><b>${esc(ANIMALS[i].zh)}</b>：${esc(nd.desc)}</span></li>`;}).join("");
+  return `<section class="treebox reveal"><h3>演化樹：牠們什麼時候分家？</h3><div class="svgwrap">${s}</div><ul class="explain">${items}</ul></section>`;
+}
+
+function renderEnd(){
+  const cfg=LEVELS[S.level]; const max=cfg.n*S.rounds.length;
+  const pct=S.score/max;
+  const title=pct===1?"演化大師":pct>=.8?"生物學家":pct>=.6?"動物專家":pct>=.4?"自然觀察員":"探險新手";
+  const best=store.get("evo-rank-best")||{}; const isBest=best[S.level]==null||S.score>best[S.level];
+  if(isBest){best[S.level]=S.score;store.set("evo-rank-best",best);}
+  $app.innerHTML=`${header()}
+  <section class="final reveal">
+    <div class="tag">${cfg.name}・挑戰完成</div>
+    <div class="big">${S.score}<span style="font-size:1.6rem;color:var(--muted)"> / ${max}</span></div>
+    <div class="title-earned">${title}${isBest?"・新紀錄！":""}</div>
+    <div class="recap">${S.results.map((c,k)=>{const r=S.rounds[k];return `<div class="rc"><img src="${ANIMALS[r.target].img}" alt=""><div>第 ${k+1} 關 ${esc(ANIMALS[r.target].zh.split("（")[0])}<br><b>${c} / ${cfg.n}</b></div></div>`;}).join("")}</div>
+    <div class="row-center"><button class="go" data-act="start">再玩一次</button><button class="sec" data-act="home">換難度</button></div>
+  </section>`;
+}
+
+function showInfo(i){
+  const a=ANIMALS[i];
+  $modal.innerHTML=`<div class="card" role="dialog" aria-modal="true" aria-label="${esc(a.zh)}">
+    <img class="full" src="${a.img}" alt="${esc(a.zh)}">
+    <h3 style="font-size:1.5rem">${esc(a.zh)}</h3>
+    <div class="en">${esc(a.en)}　<span class="lat">${esc(a.latin)}</span></div>
+    <div class="credit">照片：${esc(a.credit||"不詳")}（${esc(a.lic)}），來源 <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(a.file)}" target="_blank" rel="noopener">維基共享資源</a>・<a href="https://en.wikipedia.org/wiki/${encodeURIComponent(a.wiki)}" target="_blank" rel="noopener">維基百科</a></div>
+    <div class="row-center"><button class="sec" data-act="close">關閉</button></div></div>`;
+  $modal.hidden=false;
+}
+function showCredits(){
+  $modal.innerHTML=`<div class="card" role="dialog" aria-modal="true" aria-label="照片出處"><h3>照片出處與授權</h3>
+  <p class="credit">所有照片來自維基共享資源（Wikimedia Commons），依各自授權使用；已縮小尺寸。</p>
+  <div class="credits-list">${ANIMALS.map(a=>`<div><b>${esc(a.zh)}</b>：${esc(a.credit||"不詳")}，${esc(a.lic)}，<a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(a.file)}" target="_blank" rel="noopener">檔案頁</a></div>`).join("")}</div>
+  <div class="row-center"><button class="sec" data-act="close">關閉</button></div></div>`;
+  $modal.hidden=false;
+}
+
+// ---------- 事件 ----------
+function togglePick(i){
+  if(S.answered) return;
+  const k=S.picks.indexOf(i);
+  if(k>=0) S.picks.splice(k,1); else if(S.picks.length<LEVELS[S.level].n) S.picks.push(i);
+  renderPlay();
+}
+document.addEventListener("click",e=>{
+  const info=e.target.closest("[data-info]"); if(info){e.stopPropagation();showInfo(+info.dataset.info);return;}
+  if(e.target===$modal){$modal.hidden=true;return;}
+  const lv=e.target.closest("[data-level]"); if(lv){S.level=lv.dataset.level;store.set("evo-rank-level",S.level);renderHome();return;}
+  const p=e.target.closest("[data-pick]"); if(p){togglePick(+p.dataset.pick);return;}
+  const b=e.target.closest("[data-act]"); if(!b) return;
+  const act=b.dataset.act;
+  if(act==="start") startGame();
+  else if(act==="home"){S.screen="home";render();}
+  else if(act==="credits") showCredits();
+  else if(act==="close") $modal.hidden=true;
+  else if(act==="reset"){S.picks=[];renderPlay();}
+  else if(act==="guess"){
+    const r=S.rounds[S.cur]; const c=r.order.filter((i,k)=>S.picks[k]===i).length;
+    S.score+=c; S.results.push(c); S.answered=true; renderPlay();
+    document.querySelector(".banner")?.scrollIntoView({behavior:"smooth",block:"start"});
+  }
+  else if(act==="next"){
+    if(S.cur+1<S.rounds.length){S.cur++;S.picks=[];S.answered=false;renderPlay();window.scrollTo({top:0,behavior:"smooth"});}
+    else {S.screen="end";render();window.scrollTo({top:0});}
+  }
+});
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"&&!$modal.hidden){$modal.hidden=true;return;}
+  if((e.key==="Enter"||e.key===" ")&&e.target.matches?.("[data-pick]")){e.preventDefault();togglePick(+e.target.dataset.pick);}
+});
+render();
+</script>
