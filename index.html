@@ -187,7 +187,7 @@ const LEVELS={
   easy:  {name:"簡單",n:4,tiers:[1],     ratio:1.8, desc:"常見動物，親戚遠近差很多",tag:"4 選項"},
   normal:{name:"普通",n:4,tiers:[1,2],   ratio:1.35,desc:"多一些少見動物，差距變小",tag:"4 選項"},
   hard:  {name:"困難",n:4,tiers:[1,2,3], ratio:1.12,desc:"冷門動物，分家時間很接近",tag:"4 選項",near:9},
-  hell:  {name:"地獄",n:5,tiers:[1,2,3], ratio:1.0, desc:"五隻排順序，全是近親陷阱",tag:"5 選項",near:7},
+  hell:  {name:"地獄",n:5,tiers:[1,2,3], ratio:1.0, desc:"五隻長得很像，親戚關係卻差很多",tag:"5 選項",trap:true},
 };
 const ROUNDS=10;
 const rand=n=>Math.floor(Math.random()*n);
@@ -220,7 +220,87 @@ function chooseLevels(levels,cfg){
   }
   return null;
 }
+// ---------- 地獄：長得像的陷阱組 ----------
+// 同一組的動物外型或生活方式很像，但親緣遠近差很多
+const LOOKALIKE=[
+  ["流線型海洋動物",["Tursiops truncatus","Orcinus orca","Monodon monoceros","Balaenoptera musculus","Megaptera novaeangliae","Physeter macrocephalus","Carcharodon carcharias","Rhincodon typus","Sphyrna mokarran","Thunnus thynnus","Trichechus manatus","Phoca vitulina","Zalophus californianus","Aptenodytes forsteri","Chelonia mydas"]],
+  ["身上長刺",["Erinaceus europaeus","Hystrix cristata","Tachyglossus aculeatus","Tenrec ecaudatus"]],
+  ["吃螞蟻、有盔甲",["Manis pentadactyla","Myrmecophaga tridactyla","Dasypus novemcinctus","Orycteropus afer","Tachyglossus aculeatus","Erinaceus europaeus"]],
+  ["會滑翔、會飛的毛茸茸",["Petaurus breviceps","Petaurista alborufus","Galeopterus variegatus","Pteropus vampyrus","Desmodus rotundus","Sciurus vulgaris"]],
+  ["小小毛球",["Suncus murinus","Mus musculus","Talpa europaea","Heterocephalus glaber","Tupaia belangeri","Mesocricetus auratus","Procavia capensis","Ochotona princeps","Cavia porcellus","Didelphis virginiana"]],
+  ["熊貓與浣熊臉",["Ailurus fulgens","Ailuropoda melanoleuca","Procyon lotor","Paradoxurus hermaphroditus","Mephitis mephitis","Ursus thibetanus","Nasalis larvatus"]],
+  ["像狗的獵食者",["Crocuta crocuta","Lycaon pictus","Canis lupus","Vulpes vulpes","Suricata suricatta","Sarcophilus harrisii","Gulo gulo","Mellivora capensis"]],
+  ["像馬的長腿動物",["Okapia johnstoni","Equus quagga","Equus caballus","Tapirus indicus","Giraffa camelopardalis","Vicugna pacos","Camelus dromedarius","Connochaetes taurinus"]],
+  ["厚皮大塊頭",["Hippopotamus amphibius","Ceratotherium simum","Loxodonta africana","Elephas maximus","Tapirus indicus","Choeropsis liberiensis","Sus scrofa","Phacochoerus africanus","Trichechus manatus"]],
+  ["圓滾滾挖洞的",["Vombatus ursinus","Castor canadensis","Phascolarctos cinereus","Hydrochoerus hydrochaeris","Ursus thibetanus","Talpa europaea","Orycteropus afer"]],
+  ["會跳的長耳朵",["Osphranter rufus","Oryctolagus cuniculus","Antidorcas marsupialis","Muntiacus reevesi","Ochotona princeps","Procavia capensis"]],
+  ["大眼睛夜貓子",["Nycticebus coucang","Carlito syrichta","Daubentonia madagascariensis","Lemur catta","Petaurus breviceps","Tyto alba","Galeopterus variegatus","Callithrix jacchus"]],
+  ["猛禽",["Falco peregrinus","Haliaeetus leucocephalus","Vultur gryphus","Bubo scandiacus","Tyto alba","Strigops habroptila","Corvus corax"]],
+  ["空中飛行高手",["Apus apus","Hirundo rustica","Archilochus colubris","Desmodus rotundus","Pteropus vampyrus","Anax imperator","Danaus plexippus"]],
+  ["站著走路的鳥",["Aptenodytes forsteri","Fratercula arctica","Struthio camelus","Dromaius novaehollandiae","Apteryx mantelli","Gallus gallus","Pavo cristatus"]],
+  ["長腿水邊鳥",["Phoenicopterus roseus","Platalea minor","Balaeniceps rex","Pelecanus onocrotalus","Cygnus olor","Anas platyrhynchos"]],
+  ["大嘴巴彩色鳥",["Ramphastos toco","Buceros bicornis","Ara macao","Cacatua galerita","Alcedo atthis","Dryocopus martius"]],
+  ["四腳爬爬的",["Sphenodon punctatus","Iguana iguana","Pogona vitticeps","Gekko gecko","Varanus komodoensis","Heloderma suspectum","Tiliqua scincoides","Salamandra salamandra","Andrias japonicus","Ambystoma mexicanum","Alligator mississippiensis","Crocodylus porosus","Gavialis gangeticus"]],
+  ["長條形沒有腳",["Python bivittatus","Ophiophagus hannah","Siphonops annulatus","Lumbricus terrestris","Anguilla japonica","Myxine glutinosa","Petromyzon marinus","Regalecus glesne","Hirudo medicinalis","Branchiostoma lanceolatum","Pantherophis guttatus"]],
+  ["古老的大魚",["Latimeria chalumnae","Neoceratodus forsteri","Polypterus senegalus","Atractosteus spatula","Huso huso","Chimaera monstrosa","Scleropages formosus","Silurus glanis","Salmo salar","Rhincodon typus"]],
+  ["扁扁的海洋生物",["Mobula birostris","Paralichthys olivaceus","Mola mola","Linckia laevigata","Aurelia aurita","Chromodoris annae"]],
+  ["硬殼多腳",["Tachypleus tridentatus","Cancer pagurus","Homarus americanus","Pandinus imperator","Odontodactylus scyllarus","Armadillidium vulgare","Archispirostreptus gigas","Scolopendra subspinipes","Euphausia superba","Trypoxylus dichotomus","Brachypelma hamorii"]],
+  ["有殼的海邊生物",["Megabalanus coccopoma","Magallana gigas","Tridacna gigas","Haliotis rufescens","Nautilus pompilius","Cornu aspersum","Coenobita perlatus","Strongylocentrotus purpuratus"]],
+  ["軟軟的海洋生物",["Chromodoris annae","Thelenota ananas","Ciona intestinalis","Heteractis magnifica","Aurelia aurita","Physalia physalis","Spirobranchus giganteus","Acropora","Octopus vulgaris","Sepia officinalis"]],
+  ["小蟲子",["Coptotermes formosanus","Solenopsis invicta","Apis mellifera","Vespa mandarinia","Musca domestica","Ctenocephalides felis","Periplaneta americana","Milnesium tardigradum","Aedes aegypti","Coccinella septempunctata","Armadillidium vulgare"]],
+  ["有翅膀的昆蟲",["Danaus plexippus","Attacus atlas","Anax imperator","Mantis religiosa","Locusta migratoria","Aedes aegypti","Apis mellifera","Musca domestica"]],
+  ["猴子還是猿",["Hylobates lar","Pongo pygmaeus","Gorilla gorilla","Pan troglodytes","Pan paniscus","Macaca cyclopis","Papio anubis","Mandrillus sphinx","Sapajus apella","Rhinopithecus roxellana","Lemur catta"]],
+  ["大貓與像貓的",["Panthera leo","Panthera tigris","Panthera pardus","Panthera onca","Panthera uncia","Acinonyx jubatus","Puma concolor","Lynx canadensis","Felis catus","Prionailurus bengalensis","Paradoxurus hermaphroditus","Crocuta crocuta","Suricata suricatta"]],
+  ["鹿角與牛角",["Alces alces","Rangifer tarandus","Cervus nippon","Rusa unicolor","Muntiacus reevesi","Capra hircus","Connochaetes taurinus","Antidorcas marsupialis","Syncerus caffer","Bison bison","Giraffa camelopardalis","Okapia johnstoni"]],
+];
+const BY_LATIN={}; ANIMALS.forEach((a,i)=>BY_LATIN[a.latin]=i);
+const TRAPS=LOOKALIKE.map(([name,list])=>({name,ids:list.map(l=>BY_LATIN[l]).filter(i=>i!=null)}));
+const TRAP_USED=new Set();
+function trapRound(used,usedTargets){
+  const n=5;
+  for(let tries=0;tries<300;tries++){
+    const gi=rand(TRAPS.length); if(TRAP_USED.has(gi)&&tries<200) continue;
+    const g=TRAPS[gi];
+    const t=pick(g.ids); if(usedTargets.has(t)) continue;
+    // 同組成員依「跟主角分家的節點」分層，每層只取一隻
+    const byNode=new Map();
+    for(const i of shuffle(g.ids)){
+      if(i===t) continue;
+      const nd=mrca(t,i);
+      if(!byNode.has(nd)||(used.has(byNode.get(nd))&&!used.has(i))) byNode.set(nd,i);
+    }
+    let picks=shuffle([...byNode.entries()]).slice(0,n); // [node, animal]
+    if(picks.length<3) continue;
+    // 不夠 5 隻：先從「有共同成員的相近陷阱組」補，仍不夠再從主角最近的親戚層補
+    if(picks.length<n){
+      const have=new Set(picks.map(p=>p[0])); const inG=new Set(g.ids);
+      const near=new Set();
+      TRAPS.forEach(o=>{ if(o!==g&&o.ids.some(i=>inG.has(i))) o.ids.forEach(i=>{if(!inG.has(i))near.add(i);}); });
+      for(const i of shuffle([...near])){
+        if(picks.length>=n) break;
+        const nd=mrca(t,i); if(have.has(nd)) continue;
+        have.add(nd); picks.push([nd,i]);
+      }
+    }
+    if(picks.length<n){
+      const have=new Set(picks.map(p=>p[0]));
+      const lv=levelsFor(t,{tiers:[1,2,3]},used).filter(l=>!have.has(l.node));
+      for(const l of lv.slice(0,4).sort(()=>Math.random()-.5)){
+        if(picks.length>=n) break;
+        picks.push([l.node,pick(l.cands)]);
+      }
+      if(picks.length<n) continue;
+    }
+    picks.sort((a,b)=>a[0].mya-b[0].mya);
+    TRAP_USED.add(gi);
+    const order=picks.map(p=>p[1]);
+    return {target:t,group:g.name,order,nodes:picks.map(p=>p[0]),shown:shuffle(order),theme:g.name};
+  }
+  return null;
+}
+
 function makeRound(cfg,used,usedTargets,lastGroup){
+  if(cfg.trap) return trapRound(used,usedTargets);
   for(let tries=0;tries<400;tries++){
     const gNames=Object.keys(GROUPS).filter(g=>g!==lastGroup);
     const g=pick(gNames);
@@ -243,6 +323,7 @@ const pref=store.get("evo-rank-level"); if(pref&&LEVELS[pref]) S.level=pref;
 
 function startGame(){
   const cfg=LEVELS[S.level]; const used=new Set(), ut=new Set(); const rounds=[]; let lastG=null;
+  TRAP_USED.clear();
   while(rounds.length<ROUNDS){
     const r=makeRound(cfg,used,ut,lastG); if(!r) break;
     rounds.push(r); ut.add(r.target); used.add(r.target); r.order.forEach(i=>used.add(i)); lastG=r.group;
@@ -317,7 +398,7 @@ function renderPlay(){
   <div class="hud"><span class="q">${cfg.name}・第 ${S.cur+1} / ${ROUNDS} 關</span><span class="pips">${pips}</span></div>
   <div class="target">${photo(r.target).replace('class="ph"','class="ph"')}<div><div class="tag">主角</div><div class="nm">${esc(t.zh)}</div><div class="en">${esc(t.en)}</div><div class="lat">${esc(t.latin)}</div></div></div>
   ${S.answered?`<div class="banner reveal">${correct===cfg.n?"全部答對！":`答對 ${correct} / ${cfg.n}`}<small>下面是正確順序：左邊最近，右邊最遠</small></div>`
-             :`<p class="hint">依序點選：最近的親戚先點（1），最遠的最後點（${cfg.n}）。再點一次可以取消。</p>`}
+             :`${r.theme?`<p class="hint" style="color:var(--bad);font-weight:700">陷阱主題：${esc(r.theme)}　長得像不代表是近親！</p>`:""}<p class="hint">依序點選：最近的親戚先點（1），最遠的最後點（${cfg.n}）。再點一次可以取消。</p>`}
   <div class="opts ${cfg.n===5?"n5":""}" style="--n:${cfg.n}">${optHtml.join("")}</div>
   <div class="actions">${S.answered
      ?`<button class="go" data-act="next">${S.cur+1<ROUNDS?"下一關 →":"看結果 →"}</button>`
